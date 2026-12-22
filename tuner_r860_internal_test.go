@@ -204,14 +204,15 @@ func TestNewR860DetectsAndInits(t *testing.T) {
 	// then init bracket open (enable). The last op closes the init
 	// bracket (disable). Everything between is writes — verified by
 	// the chunked-payload reassembly below.
-	if got := []string{
+	got := []string{
 		bus.ops[0].kind,
 		bus.ops[1].kind,
 		bus.ops[2].kind,
 		bus.ops[3].kind,
 		bus.ops[4].kind,
 		bus.ops[len(bus.ops)-1].kind,
-	}; !reflect.DeepEqual(got, []string{opEnable, opWrite, opRead, opDisable, opEnable, opDisable}) {
+	}
+	if !reflect.DeepEqual(got, []string{opEnable, opWrite, opRead, opDisable, opEnable, opDisable}) {
 		t.Errorf("bracket op kinds = %#v, want enable/write/read/disable/enable/.../disable", got)
 	}
 

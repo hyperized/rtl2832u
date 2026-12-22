@@ -4,21 +4,26 @@ on:
   pull_request:
     types: [opened, reopened, synchronize]
 
-# Dependabot PRs run with read-only GITHUB_TOKEN by default. We explicitly
-# elevate the workflow to write so the PR review + auto-merge calls succeed.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   automerge:
     name: approve and enable auto-merge
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
     if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
     steps:
       - name: Fetch Dependabot metadata
         id: meta
-        uses: dependabot/fetch-metadata@v2
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
       # Restrict auto-merge to non-major bumps. Major upgrades may carry
       # breaking changes worth a manual look; they still open as PRs but

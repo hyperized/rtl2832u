@@ -358,7 +358,7 @@ func paintSpectrumColumns(heights []uint32, height, subSteps int) string {
 		writeRowBarsInColor(&builder, heights, rowColor, rowFloorU, rowCeilU)
 
 		if row > 0 {
-			builder.WriteByte('\n')
+			_ = builder.WriteByte('\n')
 		}
 	}
 
@@ -410,11 +410,11 @@ func writeRowBarsInColor(
 		}
 
 		currentColor = switchColor(builder, currentColor, wantColor)
-		builder.WriteRune(char)
+		_, _ = builder.WriteRune(char)
 	}
 
 	if currentColor != "" {
-		builder.WriteString("[-]")
+		_, _ = builder.WriteString("[-]")
 	}
 }
 
@@ -428,13 +428,13 @@ func switchColor(builder *strings.Builder, current, desired string) string {
 	}
 
 	if current != "" {
-		builder.WriteString("[-]")
+		_, _ = builder.WriteString("[-]")
 	}
 
 	if desired != "" {
-		builder.WriteByte('[')
-		builder.WriteString(desired)
-		builder.WriteByte(']')
+		_ = builder.WriteByte('[')
+		_, _ = builder.WriteString(desired)
+		_ = builder.WriteByte(']')
 	}
 
 	return desired
@@ -536,18 +536,18 @@ func renderEmptySpectrum(chartWidth, chartHeight, width int) string {
 	emptyRow := strings.Repeat(" ", histogramYMarginWidth+chartWidth)
 
 	for row := range chartHeight {
-		builder.WriteString(emptyRow)
+		_, _ = builder.WriteString(emptyRow)
 
 		if row < chartHeight-1 {
-			builder.WriteByte('\n')
+			_ = builder.WriteByte('\n')
 		}
 	}
 
-	builder.WriteByte('\n')
+	_ = builder.WriteByte('\n')
 
 	const halfChart = 2
 
-	builder.WriteString(renderSpectrumAxis(width, chartWidth, chartWidth/halfChart))
+	_, _ = builder.WriteString(renderSpectrumAxis(width, chartWidth, chartWidth/halfChart))
 
 	return builder.String()
 }
