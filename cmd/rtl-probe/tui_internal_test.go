@@ -856,8 +856,8 @@ func TestRunSamplerStopsOnContextCancel(t *testing.T) {
 	// Payload large enough that the sampler's readFrame hits
 	// targetBytes in one Read pass and emits a frame quickly.
 	stub := &signalingSampler{
-		stubRawSampler: stubRawSampler{payload: make([]byte, tuiSampleTarget*2)},
-		firstRead:      make(chan struct{}),
+		payload:   make([]byte, tuiSampleTarget*2),
+		firstRead: make(chan struct{}),
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -1196,9 +1196,9 @@ func TestRunAutoTuneFailsOnMixerError(t *testing.T) {
 
 	model := &tuiModel{history: make([]rtl2832u.SampleStats, 0, tuiHistoryWindow)}
 	rcv := &autoTuneFakeReceiver{
-		model:           model,
-		stubTUIReceiver: stubTUIReceiver{forceSetErr: errTUITest},
-		satByLNA:        map[uint8]float64{},
+		model:       model,
+		forceSetErr: errTUITest,
+		satByLNA:    map[uint8]float64{},
 	}
 
 	runAutoTune(t.Context(), rcv, model, fastAutoTuneConfig())
@@ -1583,10 +1583,10 @@ func TestRunSweepFailsOnSetterError(t *testing.T) {
 
 	model := &tuiModel{history: make([]rtl2832u.SampleStats, 0, tuiHistoryWindow)}
 	rcv := &sweepFakeReceiver{
-		model:           model,
-		stubTUIReceiver: stubTUIReceiver{forceSetErr: errTUITest},
-		satByCell:       map[[3]uint8]float64{},
-		rmsByCell:       map[[3]uint8]float64{},
+		model:       model,
+		forceSetErr: errTUITest,
+		satByCell:   map[[3]uint8]float64{},
+		rmsByCell:   map[[3]uint8]float64{},
 	}
 
 	runSweep(t.Context(), rcv, model, fastSweepConfig())
