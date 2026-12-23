@@ -5,7 +5,9 @@ import (
 	"errors"
 	"math"
 	"strings"
+	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/hyperized/rtl2832u"
@@ -853,7 +855,10 @@ func TestRunSamplerStopsOnContextCancel(t *testing.T) {
 	model := &tuiModel{history: make([]rtl2832u.SampleStats, 0, tuiHistoryWindow)}
 	// Payload large enough that the sampler's readFrame hits
 	// targetBytes in one Read pass and emits a frame quickly.
-	stub := &stubRawSampler{payload: make([]byte, tuiSampleTarget*2)}
+	stub := &signalingSampler{
+		stubRawSampler: stubRawSampler{payload: make([]byte, tuiSampleTarget*2)},
+		firstRead:      make(chan struct{}),
+	}
 
 	ctx, cancel := context.WithCancel(t.Context())
 
@@ -864,15 +869,29 @@ func TestRunSamplerStopsOnContextCancel(t *testing.T) {
 		close(done)
 	}()
 
-	// Give the loop a chance to update at least once, then cancel.
-	time.Sleep(5 * time.Millisecond)
+	<-stub.firstRead
 	cancel()
 
-	select {
-	case <-done:
-	case <-time.After(time.Second):
-		t.Fatal("runSampler did not return within 1s of cancellation")
-	}
+	// No wall-clock limit: the sampler finishes the frame it is on
+	// (FFT included, which is slow under -race on a loaded host)
+	// before it sees the cancellation. A real hang is caught by the
+	// go test timeout.
+	<-done
+}
+
+// signalingSampler closes firstRead on the first Read so a test can
+// cancel the sampler once it is known to be running.
+type signalingSampler struct {
+	stubRawSampler
+
+	once      sync.Once
+	firstRead chan struct{}
+}
+
+func (s *signalingSampler) Read(ctx context.Context, dst []byte) (int, error) {
+	s.once.Do(func() { close(s.firstRead) })
+
+	return s.stubRawSampler.Read(ctx, dst)
 }
 
 // stubRawSampler returns a fixed byte payload / error on every
@@ -1255,10 +1274,9 @@ func TestModelCancelAutoTuneCancelsDerivedContext(t *testing.T) {
 
 	model.cancelAutoTune()
 
-	select {
-	case <-ctx.Done():
-	case <-time.After(time.Second):
-		t.Fatal("derived ctx not cancelled by cancelAutoTune within 1s")
+	// cancel runs synchronously, so the context is done on return.
+	if ctx.Err() == nil {
+		t.Fatal("derived ctx not cancelled by cancelAutoTune")
 	}
 }
 
@@ -1296,17 +1314,31 @@ func TestModelFinishAndFailAutoTuneTransitions(t *testing.T) {
 func TestWaitForFreshFrameReturnsOnNewFrame(t *testing.T) {
 	t.Parallel()
 
-	model := &tuiModel{history: make([]rtl2832u.SampleStats, 0, tuiHistoryWindow)}
-	model.update(rtl2832u.SampleStats{Samples: 1}, Spectrum{}) // baseline
+	const timeout = 200 * time.Millisecond
 
-	go func() {
-		time.Sleep(5 * time.Millisecond)
-		model.update(rtl2832u.SampleStats{Samples: 2}, Spectrum{})
-	}()
+	// The bubble's fake clock makes the 5ms producer delay and the
+	// timeout exact instead of racing the host scheduler.
+	synctest.Test(t, func(t *testing.T) {
+		model := &tuiModel{history: make([]rtl2832u.SampleStats, 0, tuiHistoryWindow)}
+		model.update(rtl2832u.SampleStats{Samples: 1}, Spectrum{}) // baseline
 
-	if !waitForFreshFrame(t.Context(), model, time.Millisecond, 200*time.Millisecond, time.Millisecond) {
-		t.Error("waitForFreshFrame returned false on a real fresh frame")
-	}
+		go func() {
+			time.Sleep(5 * time.Millisecond)
+			model.update(rtl2832u.SampleStats{Samples: 2}, Spectrum{})
+		}()
+
+		start := time.Now()
+
+		if !waitForFreshFrame(t.Context(), model, time.Millisecond, timeout, time.Millisecond) {
+			t.Error("waitForFreshFrame returned false on a real fresh frame")
+		}
+
+		// Timeout also returns true, so only elapsed time tells the
+		// fresh-frame path from the timeout path.
+		if elapsed := time.Since(start); elapsed >= timeout {
+			t.Errorf("waitForFreshFrame took %v, want it to return on the new frame before %v", elapsed, timeout)
+		}
+	})
 }
 
 func TestWaitForFreshFrameReturnsOnTimeout(t *testing.T) {
@@ -1630,10 +1662,9 @@ func TestModelCancelSweepCancelsDerivedContext(t *testing.T) {
 
 	model.cancelSweep()
 
-	select {
-	case <-ctx.Done():
-	case <-time.After(time.Second):
-		t.Fatal("derived ctx not cancelled by cancelSweep within 1s")
+	// cancel runs synchronously, so the context is done on return.
+	if ctx.Err() == nil {
+		t.Fatal("derived ctx not cancelled by cancelSweep")
 	}
 }
 
