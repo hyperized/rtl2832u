@@ -24,7 +24,7 @@ per-stage gain → IF channel-filter overrides → optional bias-tee →
 optional auto-gain search → URB-ring bulk read → IQ samples on the wire
 ```
 
-Coverage: ≥ 98 % of statements across the library and the `rtl-probe` operator tool (`make cover`); lint clean against `golangci-lint v2.12` with `default: all` and `revive` enable-all-rules at line-length 120.
+Coverage is reported by `make cover`; CI does not gate on it. Lint is clean against `golangci-lint` v2.16 with `default: all` and `revive` enable-all-rules at line-length 120.
 
 ## Quickstart
 

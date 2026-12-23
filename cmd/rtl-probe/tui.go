@@ -1018,8 +1018,8 @@ func runSweep(ctx context.Context, rcv tuiReceiver, model *tuiModel, cfg sweepCo
 	}
 
 	if state.bestKnown {
-		if _, err := applyGainCell(rcv, model, state.baseGain,
-			state.best.lna, state.best.mix, state.best.vga); err != nil {
+		_, err := applyGainCell(rcv, model, state.baseGain, state.best.lna, state.best.mix, state.best.vga)
+		if err != nil {
 			model.failSweep(fmt.Errorf("sweep: apply best: %w", err))
 
 			return
@@ -1509,7 +1509,7 @@ func paintHistogramColumns(heights []uint32, width, height, subSteps int) string
 		writeHistogramBarsInColor(&builder, heights, colColors, rowFloorU, rowCeilU)
 
 		if row > 0 {
-			builder.WriteByte('\n')
+			_ = builder.WriteByte('\n')
 		}
 	}
 
@@ -1537,11 +1537,11 @@ func writeHistogramBarsInColor(
 		}
 
 		currentColor = switchColor(builder, currentColor, wantColor)
-		builder.WriteRune(char)
+		_, _ = builder.WriteRune(char)
 	}
 
 	if currentColor != "" {
-		builder.WriteString("[-]")
+		_, _ = builder.WriteString("[-]")
 	}
 }
 
@@ -1610,15 +1610,15 @@ func renderEmptyHistogram(chartWidth, chartHeight int) string {
 	emptyRow := strings.Repeat(" ", histogramYMarginWidth+chartWidth)
 
 	for row := range chartHeight {
-		builder.WriteString(emptyRow)
+		_, _ = builder.WriteString(emptyRow)
 
 		if row < chartHeight-1 {
-			builder.WriteByte('\n')
+			_ = builder.WriteByte('\n')
 		}
 	}
 
-	builder.WriteByte('\n')
-	builder.WriteString(renderHistogramAxis(histogramYMarginWidth+chartWidth, chartWidth))
+	_ = builder.WriteByte('\n')
+	_, _ = builder.WriteString(renderHistogramAxis(histogramYMarginWidth+chartWidth, chartWidth))
 
 	return builder.String()
 }
@@ -1996,7 +1996,7 @@ func renderStripChart(history []rtl2832u.SampleStats, width, height int) string 
 		writeSeriesRow(&builder, series, latest, history, chartWidth)
 
 		if rowIdx < rows-1 {
-			builder.WriteByte('\n')
+			_ = builder.WriteByte('\n')
 		}
 	}
 
@@ -2014,8 +2014,8 @@ func writeSeriesRow(
 	history []rtl2832u.SampleStats,
 	chartWidth int,
 ) {
-	builder.WriteString(series.label)
-	builder.WriteByte(' ')
+	_, _ = builder.WriteString(series.label)
+	_ = builder.WriteByte(' ')
 
 	grade := healthInfo
 	if series.grade != nil {
@@ -2031,7 +2031,7 @@ func writeSeriesRow(
 
 	_, _ = fmt.Fprintf(builder, "["+colour+"]"+valueFmt+"[-] ", latest, series.unit)
 
-	builder.WriteString(traceSeries(history, series, chartWidth))
+	_, _ = builder.WriteString(traceSeries(history, series, chartWidth))
 	_, _ = fmt.Fprintf(builder, " [grey]%s, max=%g%s[-]", series.hint, series.scale, series.unit)
 }
 
@@ -2248,7 +2248,7 @@ func traceSeries(history []rtl2832u.SampleStats, series stripSeriesDef, width in
 	pad := max(width-len(history), 0)
 
 	for range pad {
-		builder.WriteByte(' ')
+		_ = builder.WriteByte(' ')
 	}
 
 	start := max(len(history)-(width-pad), 0)
@@ -2273,11 +2273,11 @@ func traceSeries(history []rtl2832u.SampleStats, series stripSeriesDef, width in
 		}
 
 		currentColor = switchColor(&builder, currentColor, wantColor)
-		builder.WriteRune(char)
+		_, _ = builder.WriteRune(char)
 	}
 
 	if currentColor != "" {
-		builder.WriteString("[-]")
+		_, _ = builder.WriteString("[-]")
 	}
 
 	return builder.String()
