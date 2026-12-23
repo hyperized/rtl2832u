@@ -856,8 +856,8 @@ func TestRunSamplerStopsOnContextCancel(t *testing.T) {
 	// Payload large enough that the sampler's readFrame hits
 	// targetBytes in one Read pass and emits a frame quickly.
 	stub := &signalingSampler{
-		stubRawSampler: stubRawSampler{payload: make([]byte, tuiSampleTarget*2)},
-		firstRead:      make(chan struct{}),
+		payload:   make([]byte, tuiSampleTarget*2),
+		firstRead: make(chan struct{}),
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())
